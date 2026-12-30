@@ -21,6 +21,10 @@ type
     procedure CollectorRegisterShouldUseDefaultRegistry;
     [Test]
     procedure CollectorMustSupportMoreRegistries;
+    [Test]
+    procedure CollectorUnregisterShouldReleaseNamesOfOwnedCollector;
+    [Test]
+    procedure CollectorUnregisterShouldKeepNotOwnedCollectorAlive;
   end;
 
 implementation
@@ -59,6 +63,37 @@ begin
   var LCollector := TCounter.Create('sample');
   LCollector.Register();
   Assert.AreEqual(LCollector, LRegistry.GetCollector<TCounter>('sample'));
+end;
+
+procedure TCollectorTestFixture.CollectorUnregisterShouldReleaseNamesOfOwnedCollector;
+begin
+  var LRegistry := TCollectorRegistry.Create(True);
+  try
+    var LCollector := TCounter.Create('sample');
+    LCollector.Register(LRegistry);
+    LCollector.Unregister(LRegistry);
+    Assert.IsFalse(LRegistry.HasCollector('sample'));
+    // The name must be available again
+    TCounter.Create('sample').Register(LRegistry);
+    Assert.IsTrue(LRegistry.HasCollector('sample'));
+  finally
+    LRegistry.Free;
+  end;
+end;
+
+procedure TCollectorTestFixture.CollectorUnregisterShouldKeepNotOwnedCollectorAlive;
+begin
+  var LRegistry := TCollectorRegistry.Create(False);
+  var LCollector := TCounter.Create('sample');
+  try
+    LCollector.Register(LRegistry);
+    LCollector.Unregister(LRegistry);
+    Assert.IsFalse(LRegistry.HasCollector('sample'));
+    Assert.AreEqual('sample', LCollector.Name);
+  finally
+    LCollector.Free;
+    LRegistry.Free;
+  end;
 end;
 
 initialization
