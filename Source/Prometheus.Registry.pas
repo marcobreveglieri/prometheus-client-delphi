@@ -197,9 +197,10 @@ procedure TCollectorRegistry.Unregister(ACollector: TCollector);
 begin
   TMonitor.Enter(FLock);
   try
-    FCollectorsToNames.Remove(ACollector);
+    // The names are read first: removing the collector frees it when the registry owns it
     for var LName in ACollector.GetNames do
       FNamesToCollectors.Remove(LName);
+    FCollectorsToNames.Remove(ACollector);
   finally
     TMonitor.Exit(FLock);
   end;
